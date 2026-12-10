@@ -1,0 +1,16 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.cache/
+browser_profile/
+storage_state.json
+artifacts/
+*.log
+.DS_Store
+.streamlit/secrets.toml
+*.egg-info/

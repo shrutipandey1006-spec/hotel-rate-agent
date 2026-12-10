@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: |
+          pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check hotel_agent tests
+      - name: Unit, contract and API tests (mock mode, no browser, no LLM)
+        run: pytest -m "not live and not eval" -q
+
+  # Nightly live scrape check. Enable with repository secrets:
+  #   GOIBIBO_LIVE=1 (repo variable)
+  live-smoke:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]" && playwright install --with-deps chromium
+      - run: pytest -m live -q

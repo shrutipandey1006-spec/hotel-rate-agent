@@ -1,0 +1,9 @@
+# Ranking weights (optional). If this file exists it overrides the defaults.
+# Keep them summing to 1.0.
+weights:
+  price: 0.40       # cheaper is better, within the filtered set
+  quality: 0.30     # guest rating / 5
+  reviews: 0.10     # log-scaled review count (confidence)
+  location: 0.05    # area match when a locality hint is given
+  flexibility: 0.10 # free cancellation + breakfast
+  deal: 0.05        # saving vs the priciest site for the same property

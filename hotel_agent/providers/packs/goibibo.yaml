@@ -1,0 +1,32 @@
+# Site pack: everything site-specific lives here, not in Python.
+# Adding MakeMyTrip/Agoda = copy this file, adjust the template + fields.
+url_template: >-
+  https://www.goibibo.com/hotels/find-hotels-in-{city}/?checkin={checkin}&checkout={checkout}&rooms={rooms}&adults={adults}&children={children}
+response_url_re: "/api/(hotels|search|v[0-9]+/hotels)"
+
+# Where the hotel list lives inside the captured JSON response.
+list_path: ["data", "hotels"]
+
+fields:
+  name: ["hotelName", "name", "hotel_name"]
+  base_price: ["price.base", "pricePerNight", "minPrice", "price"]
+  taxes: ["price.taxes", "taxesAndFees", "taxes"]
+  rating: ["guestRating", "rating", "userRating"]
+  reviews: ["reviewCount", "reviews", "totalReviews"]
+  area: ["locality", "area", "location"]
+  stars: ["starRating", "star"]
+  deeplink: ["deeplink", "url", "hotelUrl"]
+  image: ["images.0", "thumb", "imageUrl"]
+  room: ["rooms.0.name", "roomName"]
+  meal: ["mealPlan", "meal"]
+  cancellation: ["cancellationPolicy", "cancellation"]
+  property_type: ["propertyType", "type"]
+
+dom:
+  card: "[data-testid='hotel-card'], .hotel-card, .listingRow"
+  name: "h3, [data-testid='hotel-name'], .hotelName"
+  price: "[data-testid='price'], .price, .roomPrice"
+  rating: "[data-testid='rating'], .rating, .userRating"
+  area: "[data-testid='locality'], .locality"
+  link: "a"
+  image: "img"

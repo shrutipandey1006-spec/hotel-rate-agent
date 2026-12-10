@@ -1,0 +1,89 @@
+{
+  "city": "Manali",
+  "properties": [
+    {
+      "name": "Snow Valley Resorts",
+      "area": "Old Manali",
+      "stars": 4,
+      "rating": 4.4,
+      "reviews": 1240,
+      "type": "resort",
+      "image": "https://picsum.photos/seed/snow-valley/640/400",
+      "offers": {
+        "goibibo": {"base": 4200, "tax_pct": 18, "room": "Valley View Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-manali/snow-valley-resorts-1122/"},
+        "agoda": {"base": 4150, "tax_pct": 18, "room": "Valley View Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.agoda.com/snow-valley-resorts/hotel/manali-in.html"},
+        "booking": {"base": 4450, "tax_pct": 18, "room": "Valley View Room", "meal": "Room only", "free_cancellation": false, "url": "https://www.booking.com/hotel/in/snow-valley-resorts.html"}
+      }
+    },
+    {
+      "name": "The Himalayan Homestay",
+      "area": "Naggar",
+      "stars": 3,
+      "rating": 4.7,
+      "reviews": 340,
+      "type": "homestay",
+      "image": "https://picsum.photos/seed/himalayan-homestay/640/400",
+      "offers": {
+        "goibibo": {"base": 2600, "tax_pct": 12, "room": "Mountain View Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-manali/the-himalayan-homestay-2233/"},
+        "agoda": {"base": 2500, "tax_pct": 12, "room": "Mountain View Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.agoda.com/the-himalayan-homestay/hotel/manali-in.html"},
+        "booking": {"base": 2900, "tax_pct": 12, "room": "Mountain View Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/the-himalayan-homestay.html"}
+      }
+    },
+    {
+      "name": "Manuallaya Resort & Spa",
+      "area": "Log Huts Area",
+      "stars": 5,
+      "rating": 4.5,
+      "reviews": 890,
+      "type": "resort",
+      "image": "https://picsum.photos/seed/manuallaya/640/400",
+      "offers": {
+        "goibibo": {"base": 8800, "tax_pct": 18, "room": "Premium Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-manali/manuallaya-resort-spa-3344/"},
+        "agoda": {"base": 8600, "tax_pct": 18, "room": "Premium Room", "meal": "Breakfast included", "free_cancellation": false, "url": "https://www.agoda.com/manuallaya-resort-spa/hotel/manali-in.html"},
+        "booking": {"base": 9200, "tax_pct": 18, "room": "Premium Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/manuallaya-resort-spa.html"}
+      }
+    },
+    {
+      "name": "Zostel Manali",
+      "area": "Aleo",
+      "stars": 2,
+      "rating": 4.3,
+      "reviews": 2100,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/zostel-manali/640/400",
+      "offers": {
+        "goibibo": {"base": 850, "tax_pct": 12, "room": "Mixed Dorm Bed", "meal": "Room only", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-manali/zostel-manali-4455/"},
+        "agoda": {"base": 920, "tax_pct": 12, "room": "Mixed Dorm Bed", "meal": "Room only", "free_cancellation": false, "url": "https://www.agoda.com/zostel-manali/hotel/manali-in.html"},
+        "booking": {"base": 960, "tax_pct": 12, "room": "Private Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/zostel-manali.html"}
+      }
+    },
+    {
+      "name": "Apple Orchard Villa",
+      "area": "Kullu Road",
+      "stars": 3,
+      "rating": 4.6,
+      "reviews": 150,
+      "type": "villa",
+      "image": "https://picsum.photos/seed/apple-orchard/640/400",
+      "offers": {
+        "goibibo": {"base": 5400, "tax_pct": 12, "room": "Entire Cottage", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-manali/apple-orchard-villa-5566/"},
+        "agoda": {"base": 5300, "tax_pct": 12, "room": "Entire Cottage", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.agoda.com/apple-orchard-villa/hotel/manali-in.html"},
+        "booking": {"base": 5700, "tax_pct": 12, "room": "Entire Cottage", "meal": "Room only", "free_cancellation": false, "url": "https://www.booking.com/hotel/in/apple-orchard-villa.html"}
+      }
+    },
+    {
+      "name": "Hotel Hilltop",
+      "area": "Mall Road",
+      "stars": 2,
+      "rating": 3.7,
+      "reviews": 620,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/hotel-hilltop/640/400",
+      "offers": {
+        "goibibo": {"base": 1900, "tax_pct": 12, "room": "Standard Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-manali/hotel-hilltop-6677/"},
+        "agoda": {"base": 1850, "tax_pct": 12, "room": "Standard Room", "meal": "Room only", "free_cancellation": false, "url": "https://www.agoda.com/hotel-hilltop/hotel/manali-in.html"},
+        "booking": {"base": 2100, "tax_pct": 12, "room": "Standard Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/hotel-hilltop.html"}
+      }
+    }
+  ]
+}

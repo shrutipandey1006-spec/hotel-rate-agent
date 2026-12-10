@@ -1,0 +1,75 @@
+{
+  "city": "Jaipur",
+  "properties": [
+    {
+      "name": "Rambagh Palace",
+      "area": "Bhawani Singh Road",
+      "stars": 5,
+      "rating": 4.8,
+      "reviews": 4200,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/rambagh-palace/640/400",
+      "offers": {
+        "goibibo": {"base": 26000, "tax_pct": 18, "room": "Palace Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-jaipur/rambagh-palace-1122/"},
+        "makemytrip": {"base": 25500, "tax_pct": 18, "room": "Palace Room", "meal": "Breakfast included", "free_cancellation": false, "url": "https://www.makemytrip.com/hotels/rambagh-palace-details.html"},
+        "booking": {"base": 27500, "tax_pct": 18, "room": "Palace Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/rambagh-palace.html"}
+      }
+    },
+    {
+      "name": "Haveli Dharampura",
+      "area": "Chandni Chowk",
+      "stars": 4,
+      "rating": 4.6,
+      "reviews": 1120,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/haveli-dharampura/640/400",
+      "offers": {
+        "goibibo": {"base": 7200, "tax_pct": 18, "room": "Heritage Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-jaipur/haveli-dharampura-2233/"},
+        "makemytrip": {"base": 7400, "tax_pct": 18, "room": "Heritage Room", "meal": "Room only", "free_cancellation": false, "url": "https://www.makemytrip.com/hotels/haveli-dharampura-details.html"},
+        "booking": {"base": 7600, "tax_pct": 18, "room": "Heritage Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/haveli-dharampura.html"}
+      }
+    },
+    {
+      "name": "Shahpura House Homestay",
+      "area": "Bani Park",
+      "stars": 4,
+      "rating": 4.5,
+      "reviews": 640,
+      "type": "homestay",
+      "image": "https://picsum.photos/seed/shahpura-house/640/400",
+      "offers": {
+        "goibibo": {"base": 4800, "tax_pct": 12, "room": "Heritage Suite", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-jaipur/shahpura-house-3344/"},
+        "makemytrip": {"base": 4950, "tax_pct": 12, "room": "Heritage Suite", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.makemytrip.com/hotels/shahpura-house-details.html"},
+        "booking": {"base": 5100, "tax_pct": 12, "room": "Heritage Suite", "meal": "Room only", "free_cancellation": false, "url": "https://www.booking.com/hotel/in/shahpura-house.html"}
+      }
+    },
+    {
+      "name": "Zostel Jaipur",
+      "area": "Old City",
+      "stars": 2,
+      "rating": 4.2,
+      "reviews": 1600,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/zostel-jaipur/640/400",
+      "offers": {
+        "goibibo": {"base": 950, "tax_pct": 12, "room": "Mixed Dorm Bed", "meal": "Room only", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-jaipur/zostel-jaipur-4455/"},
+        "makemytrip": {"base": 1000, "tax_pct": 12, "room": "Mixed Dorm Bed", "meal": "Room only", "free_cancellation": true, "url": "https://www.makemytrip.com/hotels/zostel-jaipur-details.html"},
+        "booking": {"base": 1050, "tax_pct": 12, "room": "Private Room", "meal": "Room only", "free_cancellation": false, "url": "https://www.booking.com/hotel/in/zostel-jaipur.html"}
+      }
+    },
+    {
+      "name": "Hotel Pearl Palace",
+      "area": "Hathroi Fort",
+      "stars": 3,
+      "rating": 4.4,
+      "reviews": 2050,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/pearl-palace/640/400",
+      "offers": {
+        "goibibo": {"base": 2400, "tax_pct": 12, "room": "Deluxe Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-jaipur/hotel-pearl-palace-5566/"},
+        "makemytrip": {"base": 2500, "tax_pct": 12, "room": "Deluxe Room", "meal": "Room only", "free_cancellation": false, "url": "https://www.makemytrip.com/hotels/hotel-pearl-palace-details.html"},
+        "booking": {"base": 2600, "tax_pct": 12, "room": "Deluxe Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/hotel-pearl-palace.html"}
+      }
+    }
+  ]
+}

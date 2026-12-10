@@ -1,0 +1,185 @@
+{
+  "city": "Goa",
+  "properties": [
+    {
+      "name": "Taj Fort Aguada Resort & Spa",
+      "area": "Candolim",
+      "stars": 5,
+      "rating": 4.6,
+      "reviews": 3120,
+      "type": "resort",
+      "image": "https://picsum.photos/seed/taj-aguada/640/400",
+      "offers": {
+        "goibibo": {"base": 9200, "tax_pct": 18, "room": "Superior Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/taj-fort-aguada-resort-spa-1234/"},
+        "makemytrip": {"base": 9100, "tax_pct": 18, "room": "Superior Room", "meal": "Breakfast included", "free_cancellation": false, "url": "https://www.makemytrip.com/hotels/taj-fort-aguada-details.html"},
+        "agoda": {"base": 9450, "tax_pct": 18, "room": "Superior Room", "meal": "Room only", "free_cancellation": false, "url": "https://www.agoda.com/taj-fort-aguada/hotel/goa-in.html"},
+        "booking": {"base": 9700, "tax_pct": 18, "room": "Deluxe Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/taj-fort-aguada.html"}
+      }
+    },
+    {
+      "name": "Casa Anjuna Homestay",
+      "area": "Anjuna",
+      "stars": 3,
+      "rating": 4.4,
+      "reviews": 268,
+      "type": "homestay",
+      "image": "https://picsum.photos/seed/casa-anjuna/640/400",
+      "offers": {
+        "goibibo": {"base": 2400, "tax_pct": 12, "room": "Garden Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/casa-anjuna-homestay-5521/"},
+        "makemytrip": {"base": 2650, "tax_pct": 12, "room": "Garden Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.makemytrip.com/hotels/casa-anjuna-homestay-details.html"},
+        "agoda": {"base": 2550, "tax_pct": 12, "room": "Garden Room", "meal": "Breakfast included", "free_cancellation": false, "url": "https://www.agoda.com/casa-anjuna-homestay/hotel/goa-in.html"},
+        "booking": {"base": 2700, "tax_pct": 12, "room": "Garden Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/casa-anjuna-homestay.html"}
+      }
+    },
+    {
+      "name": "The Fern Kadamba",
+      "area": "Panaji",
+      "stars": 4,
+      "rating": 4.1,
+      "reviews": 890,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/fern-kadamba/640/400",
+      "offers": {
+        "goibibo": {"base": 5200, "tax_pct": 18, "room": "Superior Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/the-fern-kadamba-8812/"},
+        "makemytrip": {"base": 5400, "tax_pct": 18, "room": "Superior Room", "meal": "Room only", "free_cancellation": false, "url": "https://www.makemytrip.com/hotels/the-fern-kadamba-details.html"},
+        "agoda": {"base": 5100, "tax_pct": 18, "room": "Superior Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.agoda.com/the-fern-kadamba/hotel/goa-in.html"},
+        "booking": {"base": 5600, "tax_pct": 18, "room": "Deluxe Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/the-fern-kadamba.html"}
+      }
+    },
+    {
+      "name": "Zostel Goa",
+      "area": "Anjuna",
+      "stars": 2,
+      "rating": 4.2,
+      "reviews": 1450,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/zostel-goa/640/400",
+      "offers": {
+        "goibibo": {"base": 1100, "tax_pct": 12, "room": "Mixed Dorm Bed", "meal": "Room only", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/zostel-goa-3344/"},
+        "makemytrip": {"base": 1150, "tax_pct": 12, "room": "Mixed Dorm Bed", "meal": "Room only", "free_cancellation": true, "url": "https://www.makemytrip.com/hotels/zostel-goa-details.html"},
+        "agoda": {"base": 1200, "tax_pct": 12, "room": "Mixed Dorm Bed", "meal": "Room only", "free_cancellation": false, "url": "https://www.agoda.com/zostel-goa/hotel/goa-in.html"},
+        "booking": {"base": 1250, "tax_pct": 12, "room": "Private Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/zostel-goa.html"}
+      }
+    },
+    {
+      "name": "Blue Bay Beach Resort",
+      "area": "Calangute",
+      "stars": 3,
+      "rating": 3.8,
+      "reviews": 410,
+      "type": "resort",
+      "image": "https://picsum.photos/seed/blue-bay/640/400",
+      "offers": {
+        "goibibo": {"base": 3300, "tax_pct": 18, "room": "Pool View Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/blue-bay-beach-resort-7712/"},
+        "makemytrip": {"base": 3200, "tax_pct": 18, "room": "Pool View Room", "meal": "Room only", "free_cancellation": false, "url": "https://www.makemytrip.com/hotels/blue-bay-beach-resort-details.html"},
+        "agoda": {"base": 3450, "tax_pct": 18, "room": "Pool View Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.agoda.com/blue-bay-beach-resort/hotel/goa-in.html"},
+        "booking": {"base": 3600, "tax_pct": 18, "room": "Standard Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/blue-bay-beach-resort.html"}
+      }
+    },
+    {
+      "name": "Siolim House Heritage",
+      "area": "Siolim",
+      "stars": 4,
+      "rating": 4.7,
+      "reviews": 512,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/siolim-house/640/400",
+      "offers": {
+        "goibibo": {"base": 7800, "tax_pct": 18, "room": "Heritage Suite", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/siolim-house-heritage-1122/"},
+        "makemytrip": {"base": 8000, "tax_pct": 18, "room": "Heritage Suite", "meal": "Breakfast included", "free_cancellation": false, "url": "https://www.makemytrip.com/hotels/siolim-house-heritage-details.html"},
+        "agoda": {"base": 7650, "tax_pct": 18, "room": "Heritage Suite", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.agoda.com/siolim-house-heritage/hotel/goa-in.html"},
+        "booking": {"base": 8200, "tax_pct": 18, "room": "Garden Suite", "meal": "Breakfast included", "free_cancellation": false, "url": "https://www.booking.com/hotel/in/siolim-house-heritage.html"}
+      }
+    },
+    {
+      "name": "Palm Grove Homestay",
+      "area": "Candolim",
+      "stars": 3,
+      "rating": 4.5,
+      "reviews": 187,
+      "type": "homestay",
+      "image": "https://picsum.photos/seed/palm-grove/640/400",
+      "offers": {
+        "goibibo": {"base": 2900, "tax_pct": 12, "room": "Garden Cottage", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/palm-grove-homestay-9911/"},
+        "makemytrip": {"base": 3050, "tax_pct": 12, "room": "Garden Cottage", "meal": "Room only", "free_cancellation": false, "url": "https://www.makemytrip.com/hotels/palm-grove-homestay-details.html"},
+        "agoda": {"base": 2890, "tax_pct": 12, "room": "Garden Cottage", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.agoda.com/palm-grove-homestay/hotel/goa-in.html"},
+        "booking": {"base": 3120, "tax_pct": 12, "room": "Garden Cottage", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/palm-grove-homestay.html"}
+      }
+    },
+    {
+      "name": "Sun Village Resort",
+      "area": "Arpora",
+      "stars": 3,
+      "rating": 3.9,
+      "reviews": 620,
+      "type": "resort",
+      "image": "https://picsum.photos/seed/sun-village/640/400",
+      "offers": {
+        "goibibo": {"base": 4100, "tax_pct": 18, "room": "Studio Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/sun-village-resort-4455/"},
+        "makemytrip": {"base": 4250, "tax_pct": 18, "room": "Studio Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.makemytrip.com/hotels/sun-village-resort-details.html"},
+        "agoda": {"base": 3990, "tax_pct": 18, "room": "Studio Room", "meal": "Breakfast included", "free_cancellation": false, "url": "https://www.agoda.com/sun-village-resort/hotel/goa-in.html"},
+        "booking": {"base": 4400, "tax_pct": 18, "room": "Studio Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/sun-village-resort.html"}
+      }
+    },
+    {
+      "name": "Emerald Palms Villa",
+      "area": "Assagao",
+      "stars": 3,
+      "rating": 4.8,
+      "reviews": 96,
+      "type": "villa",
+      "image": "https://picsum.photos/seed/emerald-palms/640/400",
+      "offers": {
+        "goibibo": {"base": 6400, "tax_pct": 12, "room": "Entire Villa", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/emerald-palms-villa-6655/"},
+        "makemytrip": {"base": 6600, "tax_pct": 12, "room": "Entire Villa", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.makemytrip.com/hotels/emerald-palms-villa-details.html"},
+        "agoda": {"base": 6300, "tax_pct": 12, "room": "Entire Villa", "meal": "Room only", "free_cancellation": false, "url": "https://www.agoda.com/emerald-palms-villa/hotel/goa-in.html"},
+        "booking": {"base": 6900, "tax_pct": 12, "room": "Entire Villa", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/emerald-palms-villa.html"}
+      }
+    },
+    {
+      "name": "Baga Beach Inn",
+      "area": "Baga",
+      "stars": 2,
+      "rating": 3.6,
+      "reviews": 780,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/baga-beach-inn/640/400",
+      "offers": {
+        "goibibo": {"base": 2200, "tax_pct": 12, "room": "Standard Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/baga-beach-inn-2233/"},
+        "makemytrip": {"base": 2100, "tax_pct": 12, "room": "Standard Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.makemytrip.com/hotels/baga-beach-inn-details.html"},
+        "agoda": {"base": 2250, "tax_pct": 12, "room": "Standard Room", "meal": "Room only", "free_cancellation": false, "url": "https://www.agoda.com/baga-beach-inn/hotel/goa-in.html"},
+        "booking": {"base": 2350, "tax_pct": 12, "room": "Standard Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/baga-beach-inn.html"}
+      }
+    },
+    {
+      "name": "Novotel Goa Dona Sylvia",
+      "area": "Cavelossim",
+      "stars": 4,
+      "rating": 4.3,
+      "reviews": 1560,
+      "type": "resort",
+      "image": "https://picsum.photos/seed/novotel-dona-sylvia/640/400",
+      "offers": {
+        "goibibo": {"base": 6800, "tax_pct": 18, "room": "Superior Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/novotel-goa-dona-sylvia-8899/"},
+        "makemytrip": {"base": 6700, "tax_pct": 18, "room": "Superior Room", "meal": "Breakfast and dinner", "free_cancellation": false, "url": "https://www.makemytrip.com/hotels/novotel-goa-dona-sylvia-details.html"},
+        "agoda": {"base": 7000, "tax_pct": 18, "room": "Superior Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.agoda.com/novotel-goa-dona-sylvia/hotel/goa-in.html"},
+        "booking": {"base": 7200, "tax_pct": 18, "room": "Superior Room", "meal": "Breakfast included", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/novotel-goa-dona-sylvia.html"}
+      }
+    },
+    {
+      "name": "The Hosteller Goa",
+      "area": "Vagator",
+      "stars": 2,
+      "rating": 4.0,
+      "reviews": 980,
+      "type": "hotel",
+      "image": "https://picsum.photos/seed/hosteller-goa/640/400",
+      "offers": {
+        "goibibo": {"base": 900, "tax_pct": 12, "room": "Mixed Dorm Bed", "meal": "Room only", "free_cancellation": true, "url": "https://www.goibibo.com/hotels/hotels-in-goa/the-hosteller-goa-5544/"},
+        "makemytrip": {"base": 950, "tax_pct": 12, "room": "Mixed Dorm Bed", "meal": "Room only", "free_cancellation": true, "url": "https://www.makemytrip.com/hotels/the-hosteller-goa-details.html"},
+        "agoda": {"base": 980, "tax_pct": 12, "room": "Mixed Dorm Bed", "meal": "Room only", "free_cancellation": false, "url": "https://www.agoda.com/the-hosteller-goa/hotel/goa-in.html"},
+        "booking": {"base": 1020, "tax_pct": 12, "room": "Private Room", "meal": "Room only", "free_cancellation": true, "url": "https://www.booking.com/hotel/in/the-hosteller-goa.html"}
+      }
+    }
+  ]
+}
