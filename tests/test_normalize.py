@@ -2,7 +2,6 @@ from datetime import date
 
 from hotel_agent.models import SearchQuery
 from hotel_agent.phases.normalize import run_normalize
-
 from tests.conftest import offer
 
 

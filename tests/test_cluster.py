@@ -1,6 +1,5 @@
 from hotel_agent.config import Settings
 from hotel_agent.phases.cluster import normalize_name, run_cluster, same_property
-
 from tests.conftest import offer
 
 

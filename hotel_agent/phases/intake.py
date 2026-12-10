@@ -6,9 +6,8 @@ fallback and the safety net: it is deterministic, offline and unit-tested.
 
 from __future__ import annotations
 
-import os
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from hotel_agent.config import Settings
 from hotel_agent.models import SearchQuery

@@ -78,7 +78,7 @@ def test_answer_is_relevant_faithful_and_complete(settings: Settings):
         ensure_ascii=False,
     )
     case = LLMTestCase(
-        input=f"Compare hotels and homestays in Goa for 2 adults, 20-23 Dec 2026",
+        input="Compare hotels and homestays in Goa for 2 adults, 20-23 Dec 2026",
         actual_output=result.narrative,
         retrieval_context=[context],
     )

@@ -9,7 +9,9 @@ which is what makes them cheap, reproducible and testable.
 from __future__ import annotations
 
 import time
-from typing import Any, Callable, TypedDict
+from collections.abc import Callable
+from itertools import pairwise
+from typing import Any, TypedDict
 
 from hotel_agent.config import Settings, get_settings
 from hotel_agent.models import (
@@ -140,7 +142,7 @@ def build_graph(
     for name in PHASES:
         graph.add_node(name, nodes[name])
     graph.add_edge(START, PHASES[0])
-    for left, right in zip(PHASES, PHASES[1:]):
+    for left, right in pairwise(PHASES):
         graph.add_edge(left, right)
     return graph.compile()
 

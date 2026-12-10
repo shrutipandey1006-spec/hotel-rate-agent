@@ -1,12 +1,10 @@
-from decimal import Decimal
 
 from hotel_agent.config import Settings
 from hotel_agent.models import SearchQuery
-from hotel_agent.phases.narrate import price_grounded, template_narrative
 from hotel_agent.phases.cluster import run_cluster
+from hotel_agent.phases.narrate import price_grounded, template_narrative
 from hotel_agent.phases.rank import run_rank
 from hotel_agent.pricing import inr
-
 from tests.conftest import offer
 
 

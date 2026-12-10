@@ -13,7 +13,7 @@ Every failure becomes a ProviderResult.error so the other phases keep running.
 from __future__ import annotations
 
 import asyncio
-import os
+import contextlib
 import re
 import time
 from decimal import Decimal, InvalidOperation
@@ -156,13 +156,11 @@ class GoibiboProvider:
                     wait_until="domcontentloaded",
                     timeout=self.settings.browser_timeout_ms,
                 )
-                try:
+                with contextlib.suppress(PlaywrightTimeout):
                     await page.wait_for_function(
                         "() => document.querySelectorAll('[data-testid*=hotel], .hotel-card, .listingRow').length > 0",
                         timeout=20_000,
                     )
-                except PlaywrightTimeout:
-                    pass
                 await page.wait_for_timeout(2500)
 
                 if await self._is_blocked(page):
@@ -190,7 +188,15 @@ class GoibiboProvider:
             html = (await page.content()).lower()
         except Exception:  # noqa: BLE001
             return False
-        return any(token in html for token in _BLOCK_TOKENS) and "hotel" not in html[html.find(token) : html.find(token) + 400]
+        for token in _BLOCK_TOKENS:
+            index = html.find(token)
+            if index == -1:
+                continue
+            # A challenge page mentions "verify you are human"; a hotel listing
+            # can legitimately contain the word "captcha" in a review snippet.
+            if "hotel" not in html[index : index + 400]:
+                return True
+        return False
 
     async def _parse_dom(self, page) -> list[dict]:
         dom = self.pack.get("dom", {})

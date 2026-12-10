@@ -29,8 +29,8 @@ def run_normalize(offers: list[HotelOffer], query: SearchQuery) -> tuple[list[Ho
             return False
         if query.min_rating and (offer.guest_rating or 0) < query.min_rating:
             return False
-        if query.area and (offer.area or "").lower() != query.area.lower():
-            return False
+        if query.area:
+            return (offer.area or "").lower() == query.area.lower()
         return True
 
     kept = [o for o in offers if keeps(o)]

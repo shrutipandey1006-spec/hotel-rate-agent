@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 
-from hotel_agent.config import get_settings
 from hotel_agent.models import SearchQuery
 from hotel_agent.pipeline import compare
 

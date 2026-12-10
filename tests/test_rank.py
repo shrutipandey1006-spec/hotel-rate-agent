@@ -1,10 +1,7 @@
-from datetime import date
 
 from hotel_agent.config import Settings
-from hotel_agent.models import SearchQuery
 from hotel_agent.phases.cluster import run_cluster
 from hotel_agent.phases.rank import run_rank
-
 from tests.conftest import offer
 
 
