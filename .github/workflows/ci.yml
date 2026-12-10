@@ -20,7 +20,7 @@ jobs:
       - name: Lint
         run: ruff check hotel_agent tests
       - name: Unit, contract and API tests (mock mode, no browser, no LLM)
-        run: pytest -m "not live and not eval" -q
+        run: python -m pytest -m "not live and not eval" -q
 
   # Nightly live scrape check. Enable with repository secrets:
   #   GOIBIBO_LIVE=1 (repo variable)
