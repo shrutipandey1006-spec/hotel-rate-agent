@@ -137,15 +137,25 @@ docker compose up --build
 
 1. Push this repo to GitHub.
 2. share.streamlit.io → **New app** → pick the repo, branch `main`, main file `streamlit_app.py`.
-3. Python version `3.12` (Advanced settings). No build command needed — Cloud installs `requirements.txt`.
-4. Paste the secrets below in **App settings → Secrets** (the app copies them into the
-   environment at startup, because Cloud has no `.env`):
+3. Click **Advanced settings…** → set Python **3.12**. No build command is needed — Cloud installs `requirements.txt`.
+4. Still in **Advanced settings…**, open the **Secrets** box. **There is no file to create or
+   upload**: it is a text area in the browser. Paste exactly this (with your key):
 
 ```toml
 GEMINI_API_KEY = "your-real-key"
 GEMINI_MODEL = "gemini-3.5-flash"
+GEMINI_FALLBACK_MODELS = "gemini-3.5-flash,gemini-3.5-flash-lite"
 HOTEL_AGENT_MODE = "mock"
+GOIBIBO_LIVE = "0"
 ```
+
+5. **Deploy**. To change secrets later: your app → **⋮** menu → **Settings** → **Secrets** → save; the app restarts.
+
+The app copies those values into the environment at startup (Cloud has no `.env`), which is why
+the same block works locally, in Cloud, and in Docker env vars.
+
+For local development, put the same block in `.streamlit/secrets.toml`
+(start from `.streamlit/secrets.toml.example`). That file is gitignored.
 
 Demo/mock mode needs no browser, so it runs fully on Cloud. Live scraping needs Chromium,
 which Cloud does not install; run the Docker image (Render/Fly/Railway) if you need live.
