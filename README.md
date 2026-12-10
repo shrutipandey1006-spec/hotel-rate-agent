@@ -6,6 +6,8 @@ with links, per-night tax-inclusive prices and a short rationale.
 
 Repo: <https://github.com/shrutipandey1006-spec/hotel-rate-agent>
 
+[![ci](https://github.com/shrutipandey1006-spec/hotel-rate-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/shrutipandey1006-spec/hotel-rate-agent/actions/workflows/ci.yml)
+
 - **Demo path is deterministic** (bundled fixtures, no browser, no API keys) — this is what CI runs.
 - **Live path scrapes Goibibo with Playwright** (opt-in), capturing the site's own JSON response first and falling back to the DOM selector pack.
 - **Gemini writes the summary** when a key is configured, and a deterministic template takes over otherwise. Every rupee amount it writes is checked against the ranked data.
