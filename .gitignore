@@ -9,6 +9,7 @@ __pycache__/
 .cache/
 browser_profile/
 browser_profile*/
+.edge-profile/
 storage_state.json
 artifacts/
 *.log

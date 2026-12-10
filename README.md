@@ -6,6 +6,8 @@ with links, per-night tax-inclusive prices and a short rationale.
 
 Repo: <https://github.com/shrutipandey1006-spec/hotel-rate-agent>
 
+**Live demo:** <https://hotel-rate-agent-ddqx54g9jja4nbydpf2cq8.streamlit.app/>
+
 [![ci](https://github.com/shrutipandey1006-spec/hotel-rate-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/shrutipandey1006-spec/hotel-rate-agent/actions/workflows/ci.yml)
 
 - **Demo path is deterministic** (bundled fixtures, no browser, no API keys) — this is what CI runs.
