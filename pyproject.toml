@@ -42,6 +42,9 @@ hotel_agent = ["data/fixtures/*.json", "providers/packs/*.yaml"]
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+# Fast, offline default. Live scraping and LLM-judged evals are opt-in:
+#   pytest -m live     /     pytest -m eval
+addopts = "-m 'not live and not eval'"
 markers = [
   "live: hits real booking websites (needs GOIBIBO_LIVE=1, excluded from CI)",
   "eval: runs DeepEval LLM-judged evals (needs a real GEMINI_API_KEY)",

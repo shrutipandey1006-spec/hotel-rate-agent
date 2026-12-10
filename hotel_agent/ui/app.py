@@ -14,6 +14,31 @@ from hotel_agent.providers.mock import available_cities
 
 PROPERTY_TYPES = ["hotel", "homestay", "resort", "villa"]
 
+# Streamlit Community Cloud has no .env file: values land in st.secrets instead.
+# Copy them into the environment before pydantic-settings reads it.
+_SECRET_ENV_KEYS = (
+    "GEMINI_API_KEY",
+    "GEMINI_MODEL",
+    "GEMINI_FALLBACK_MODELS",
+    "HOTEL_AGENT_MODE",
+    "GOIBIBO_LIVE",
+    "BROWSER_MIN_DELAY_MS",
+    "TOP_N",
+)
+
+
+def _bridge_secrets() -> None:
+    import os
+
+    try:
+        secrets = dict(st.secrets)
+    except Exception:  # noqa: BLE001 - no secrets.toml locally, that is fine
+        return
+    for key in _SECRET_ENV_KEYS:
+        value = secrets.get(key)
+        if value is not None and not os.getenv(key):
+            os.environ[key] = str(value)
+
 
 def _sidebar(settings) -> dict | None:
     with st.sidebar:
@@ -185,6 +210,7 @@ def _render_details(result: ComparisonResult) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Hotel Rate Agent", page_icon="🏨", layout="wide")
+    _bridge_secrets()
     settings = get_settings()
 
     st.title("🏨 Hotel Rate Agent")

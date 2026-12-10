@@ -28,8 +28,8 @@ async def test_live_goibibo_returns_real_offers(live_settings: Settings):
     )
     result = await GoibiboProvider(live_settings).search(query)
 
-    if result.error and result.error.startswith("blocked"):
-        pytest.skip(f"Goibibo served a challenge page: {result.error}")
+    if result.error and result.error.startswith(("blocked", "network")):
+        pytest.skip(f"Goibibo unreachable from this network: {result.error}")
 
     assert result.error is None, result.error
     assert result.raw_count >= 10, f"only {result.raw_count} raw records"

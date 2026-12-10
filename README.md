@@ -113,6 +113,7 @@ pytest -m live -q                          # real Goibibo scrape (needs GOIBIBO_
 | `test_pipeline.py` | All 6 phases in order, stable output, graph == sequential |
 | `test_api.py` | `/health`, structured + NL compare, validation errors |
 | `test_ui.py` | Streamlit app boots and lists demo cities |
+| `test_secrets_bridge.py` | Streamlit Cloud secrets reach the settings layer without overriding real env vars |
 | `evals/test_agent_quality.py` | DeepEval AnswerRelevancy + Faithfulness + ShortlistQuality with a Gemini judge |
 
 The eval suite asserts `price_grounded(...)` first — a deterministic check that
@@ -128,12 +129,24 @@ docker compose up --build
 # UI   http://localhost:8501
 ```
 
-**Streamlit Community Cloud:** push to GitHub → new app → main file
-`streamlit_app.py` → add `GEMINI_API_KEY` under Secrets. Demo mode needs no
-browser; live mode does, so use a host that allows installing Chromium (Docker,
-Render, Fly.io) for scraping.
+**Streamlit Community Cloud (the deployed demo):**
 
-**Render / Fly.io / Railway:** use the Dockerfile; set the env vars; `/health`
+1. Push this repo to GitHub.
+2. share.streamlit.io → **New app** → pick the repo, branch `main`, main file `streamlit_app.py`.
+3. Python version `3.12` (Advanced settings). No build command needed — Cloud installs `requirements.txt`.
+4. Paste the secrets below in **App settings → Secrets** (the app copies them into the
+   environment at startup, because Cloud has no `.env`):
+
+```toml
+GEMINI_API_KEY = "your-real-key"
+GEMINI_MODEL = "gemini-3.5-flash"
+HOTEL_AGENT_MODE = "mock"
+```
+
+Demo/mock mode needs no browser, so it runs fully on Cloud. Live scraping needs Chromium,
+which Cloud does not install; run the Docker image (Render/Fly/Railway) if you need live.
+
+**Render / Fly.io / Railway:** use the Dockerfile; set the same env vars; `/health`
 reports mode, whether the LLM is configured and whether live scraping is on.
 
 ## Project layout
@@ -162,6 +175,9 @@ scripts/record_fixture.py
 ## Known limits
 
 - Live prices are best-effort: OTAs redesign often and rate-limit. Failures are reported, never hidden.
+- Some networks (corporate firewalls, some ISPs) cannot reach the OTA hosts at all. The provider
+  then returns `network: …`, the live test skips, and the demo path keeps working. Run
+  `python scripts/probe_goibibo.py` to check reachability before blaming the parser.
 - Ranking is explainable but heuristic; adjust `config.yaml` to taste.
 - Only INR and one live site (Goibibo) are wired by default. Both are intentional seams: FX table + more packs.
 - Prices are cached for 15 minutes; the narrative always says to confirm on the booking page.

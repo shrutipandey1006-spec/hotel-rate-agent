@@ -92,7 +92,12 @@ class GoibiboProvider:
         except BlockedError as exc:
             return self._result(started, error=f"blocked: {exc}")
         except Exception as exc:  # noqa: BLE001 - a provider must never crash the run
-            return self._result(started, error=f"{type(exc).__name__}: {exc}")
+            message = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+            if "net::" in message:
+                return self._result(
+                    started, error=f"network: Goibibo did not respond ({message})"
+                )
+            return self._result(started, error=f"{type(exc).__name__}: {message}")
 
         return self._result(started, offers=offers, raw_count=len(records))
 

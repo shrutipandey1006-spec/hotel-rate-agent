@@ -8,6 +8,7 @@ __pycache__/
 .mypy_cache/
 .cache/
 browser_profile/
+browser_profile*/
 storage_state.json
 artifacts/
 *.log
