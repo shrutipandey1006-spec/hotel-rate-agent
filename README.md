@@ -14,7 +14,8 @@ Repo: <https://github.com/shrutipandey1006-spec/hotel-rate-agent>
 - **Live path asks Gemini to search the web** for current prices and listing links (Google Search
   grounding). No browser and no Goibibo scrape. If the key has no grounding quota, the provider
   reads live metasearch/SEO pages (KAYAK, then Booking.com) server-side instead — still real data,
-  still no browser.
+  still no browser. KAYAK destinations are resolved from its public sitemap, so no search engine is
+  needed.
 - **Gemini writes the summary** when a key is configured, and a deterministic template takes over otherwise. Every rupee amount it writes is checked against the ranked data.
 - The old **Goibibo/Playwright scraper is still available** with `LIVE_PROVIDER=goibibo`.
 
@@ -106,12 +107,12 @@ How it behaves:
 **Free-tier quota:** Google bills for Search grounding, so a free key can return
 `429 RESOURCE_EXHAUSTED` for the search tool even though plain chat still works.
 The provider then disables grounding for 10 minutes and falls back to **live
-pages read server-side** — KAYAK's city page (schema.org JSON-LD) first, then
-Booking.com's city page (hotel cards). No browser, no API key, still real
-current data, and the fallback is recorded in `raw.via`. Set
-`LIVE_SEARCH_GROUNDING=0` to use the fallback directly. Fallback prices are the
-sites' "from" rates, so treat them as a strong indication, not a quote for the
-exact dates.
+pages read server-side** — KAYAK's city/region page (schema.org JSON-LD,
+destination resolved from KAYAK's public sitemap) first, then Booking.com's
+city page (hotel cards). No browser, no API key, still real current data, and
+the fallback is recorded in `raw.via`. Set `LIVE_SEARCH_GROUNDING=0` to use the
+fallback directly. Fallback prices are the sites' "from" rates, so treat them as
+a strong indication, not a quote for the exact dates.
 
 ### Optional: Goibibo scraper
 

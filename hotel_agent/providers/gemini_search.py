@@ -22,6 +22,7 @@ Honesty rules:
 from __future__ import annotations
 
 import asyncio
+import gzip
 import html as html_lib
 import json
 import re
@@ -45,6 +46,14 @@ _JSON_RE = re.compile(r"\{.*\}", re.S)
 _FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I)
 _LDJSON_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 _KAYAK_URL_RE = re.compile(r"https?://www\.kayak\.co\.in/[^\"'&]*?Hotels\.\d+\.dr\.html")
+_KAYAK_SITEMAP_INDEX = "https://www.kayak.co.in/sitemap.xml"
+_KAYAK_DEST_SITEMAPS = ("hotel_static-broad-region", "hotel_static-city-hotels_city")
+_KAYAK_DEST_RE = re.compile(
+    r"https://www\.kayak\.co\.in/(?P<place>[A-Za-z0-9_-]+?)-Hotels\.\d+\.(?:dr\.html|hotel\.ksp)"
+)
+_KAYAK_INDEX_TTL = 24 * 3600
+_LOC_RE = re.compile(r"<loc>([^<]+)</loc>")
+_TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title>", re.S | re.I)
 _DDG_REDIRECT_RE = re.compile(r"uddg=([^&\"]+)")
 _BOOKING_BLOCK = 'data-testid="hotel"'
 _BOOKING_LINK_RE = re.compile(r'<a[^>]+href="(https://www\.booking\.com/hotel/[^"]+)"', re.S)
@@ -121,6 +130,8 @@ class GeminiSearchProvider:
         self.settings = settings
         self._client_factory = client_factory
         self._http_factory = http_factory or httpx.AsyncClient
+        self._kayak_index: list[tuple[str, str]] | None = None
+        self._kayak_index_at = 0.0
 
     # ------------------------------------------------------------------ public
     async def search(self, query: SearchQuery) -> ProviderResult:
@@ -250,36 +261,129 @@ class GeminiSearchProvider:
 
     # --------------------------------------------- tier 2: live metasearch
     async def _metasearch(self, query: SearchQuery) -> list[dict]:
+        urls: list[str] = []
+        status = None
         async with self._http_factory(
             headers={"User-Agent": _UA, "Accept-Language": "en-IN,en;q=0.9"},
             timeout=40,
             follow_redirects=True,
         ) as client:
-            city_url = await self._kayak_city_url(client, query.location)
-            response = await client.get(
-                city_url,
-                params={
-                    "checkin": query.checkin.isoformat(),
-                    "checkout": query.checkout.isoformat(),
-                    "guests": query.adults + query.children,
-                    "rooms": query.rooms,
-                    "currency": "INR",
-                },
-            )
-        records = self._kayak_records(response.text)
-        if not records:
-            raise ProviderError(
-                f"live-metasearch: no hotel data on the page (HTTP {response.status_code})"
-            )
-        return records
+            urls = await self._kayak_city_urls(client, query.location)
+            for city_url in urls:
+                response = await client.get(
+                    city_url,
+                    params={
+                        "checkin": query.checkin.isoformat(),
+                        "checkout": query.checkout.isoformat(),
+                        "guests": query.adults + query.children,
+                        "rooms": query.rooms,
+                        "currency": "INR",
+                    },
+                )
+                status = response.status_code
+                if not self._page_mentions(response.text, query.location):
+                    continue
+                records = self._kayak_records(response.text)
+                if records:
+                    return records
+        raise ProviderError(
+            f"live-metasearch: no hotel data for {query.location!r} (HTTP {status})"
+        )
 
-    async def _kayak_city_url(self, client: httpx.AsyncClient, location: str) -> str:
+    @staticmethod
+    def _page_mentions(html: str, location: str) -> bool:
+        """Reject a page that silently fell back to some other destination."""
+        title = _TITLE_RE.search(html)
+        if title is None:
+            return True
+        words = [w for w in re.split(r"\W+", location.lower()) if len(w) > 2]
+        text = html_lib.unescape(title.group(1)).lower()
+        return not words or any(word in text for word in words)
+
+    async def _kayak_city_urls(self, client: httpx.AsyncClient, location: str) -> list[str]:
+        """Resolve a destination to KAYAK pages without a search engine.
+
+        KAYAK publishes its destination pages in sitemaps, so the provider can
+        build a small city/region index once per process and look the name up
+        directly. DuckDuckGo is only a last resort if the sitemap is unreachable.
+        """
         cache = self._cache()
         key = f"kayak-city|{location.lower()}"
         cached = cache.get(key) if cache else None
         if isinstance(cached, str) and cached:
-            return cached
+            return [cached]
 
+        urls = await self._kayak_sitemap_urls(client, location)
+        if not urls:
+            urls = [await self._kayak_search_url(client, location)]
+        if cache and urls:
+            cache.set(key, urls[0], expire=7 * 24 * 3600)
+        return urls
+
+    async def _kayak_sitemap_urls(
+        self, client: httpx.AsyncClient, location: str
+    ) -> list[str]:
+        if self._kayak_index is None or time.monotonic() - self._kayak_index_at > _KAYAK_INDEX_TTL:
+            self._kayak_index = await self._load_kayak_index(client)
+            self._kayak_index_at = time.monotonic()
+        slug = self._slug(location)
+        if not slug:
+            return []
+
+        ranked: list[tuple[int, int, str]] = []
+        for place_key, url in self._kayak_index:
+            score = self._destination_score(place_key, slug)
+            if score is not None:
+                # Prefer KAYAK's broad-region page (a state, e.g. Goa) when the
+                # city and region names tie.
+                ranked.append((score, 0 if url.endswith(".dr.html") else 1, url))
+        ranked.sort()
+
+        urls: list[str] = []
+        for _, _, url in ranked:
+            if url not in urls:
+                urls.append(url)
+            if len(urls) == 3:
+                break
+        return urls
+
+    async def _load_kayak_index(self, client: httpx.AsyncClient) -> list[tuple[str, str]]:
+        try:
+            index = await client.get(_KAYAK_SITEMAP_INDEX)
+            sitemaps = [
+                loc
+                for loc in _LOC_RE.findall(index.text)
+                if any(marker in loc for marker in _KAYAK_DEST_SITEMAPS)
+            ]
+        except Exception:  # noqa: BLE001 - sitemap is optional
+            return []
+
+        entries: list[tuple[str, str]] = []
+        for sitemap in sitemaps:
+            try:
+                response = await client.get(sitemap)
+                xml = gzip.decompress(response.content).decode("utf-8", "replace")
+            except Exception:  # noqa: BLE001 - skip a broken sitemap
+                continue
+            for match in _KAYAK_DEST_RE.finditer(xml):
+                place_key = self._slug(match.group("place"))
+                if place_key:
+                    entries.append((place_key, match.group(0)))
+        return entries
+
+    @staticmethod
+    def _destination_score(place_key: str, slug: str) -> int | None:
+        if place_key == slug:
+            return 0
+        parts = set(place_key.split("-"))
+        wanted = set(slug.split("-"))
+        if wanted and wanted <= parts:
+            return 1 + len(parts - wanted)
+        if place_key.startswith(f"{slug}-") or place_key.endswith(f"-{slug}"):
+            return 5 + len(parts - wanted)
+        return None
+
+    async def _kayak_search_url(self, client: httpx.AsyncClient, location: str) -> str:
         lookup = await client.get(
             "https://html.duckduckgo.com/html/",
             params={"q": f"site:kayak.co.in {location} hotels", "kl": "in-en"},
@@ -296,8 +400,6 @@ class GeminiSearchProvider:
             raise ProviderError(
                 f"live-metasearch: could not resolve a city page for {location!r}"
             )
-        if cache:
-            cache.set(key, chosen, expire=7 * 24 * 3600)
         return chosen
 
     @staticmethod

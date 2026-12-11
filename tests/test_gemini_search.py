@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import gzip
 import json
 from datetime import date
 from types import SimpleNamespace
@@ -107,9 +108,10 @@ class FakeClient:
 
 
 class FakeResponse:
-    def __init__(self, text: str, status: int = 200) -> None:
+    def __init__(self, text: str, status: int = 200, content: bytes | None = None) -> None:
         self.text = text
         self.status_code = status
+        self.content = content if content is not None else text.encode()
 
 
 class OfflineHttp:
@@ -164,6 +166,46 @@ class BookingHttp:
         if "duckduckgo" in str(url):
             return FakeResponse("")
         return FakeResponse(BOOKING_HTML)
+
+
+SITEMAP_INDEX = """
+<sitemapindex><sitemap>
+  <loc>https://www.kayak.co.in/sitemaps/kayak-in-hotel_static-city-hotels_city.xml.gz</loc>
+</sitemap></sitemapindex>
+"""
+
+SITEMAP_CITY = """
+<urlset><url>
+  <loc>https://www.kayak.co.in/Kumbhalgarh-Hotels.99999.hotel.ksp</loc>
+</url></urlset>
+"""
+
+
+class SitemapHttp:
+    """Resolves a destination from KAYAK's public sitemap, no search engine."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        self.urls: list[str] = []
+
+    async def __aenter__(self) -> SitemapHttp:
+        return self
+
+    async def __aexit__(self, *exc) -> bool:
+        return False
+
+    async def get(self, url, **kwargs):
+        self.urls.append(str(url))
+        if str(url).endswith("sitemap.xml"):
+            return FakeResponse(SITEMAP_INDEX)
+        if "/sitemaps/" in str(url):
+            return FakeResponse(
+                "", content=gzip.compress(SITEMAP_CITY.encode("utf-8"))
+            )
+        if "Kumbhalgarh-Hotels" in str(url):
+            return FakeResponse(
+                "<title>Kumbhalgarh Hotels from Rs 4,000/night | KAYAK</title>" + KAYAK_HTML
+            )
+        return FakeResponse("")
 
 
 @pytest.fixture(autouse=True)
@@ -324,6 +366,33 @@ def test_falls_back_to_live_metasearch_when_grounding_is_blocked(settings: Setti
     assert offer.stars == 5
     assert offer.area == "Candolim"
     assert offer.property_type == "resort"
+
+
+def test_sitemap_resolves_a_destination_without_a_search_engine(settings: Settings):
+    models = FakeModels(error=Exception("429 RESOURCE_EXHAUSTED: quota exceeded"))
+    live = settings.model_copy(update={"gemini_api_key": "test-key", "hotel_agent_mode": "live"})
+    cache = GeminiSearchProvider(live)._cache()
+    if cache:
+        cache.delete("kayak-city|kumbhalgarh")
+    http = SitemapHttp()
+    provider_ = GeminiSearchProvider(
+        live, client_factory=lambda: FakeClient(models), http_factory=lambda *a, **k: http
+    )
+    q = SearchQuery(
+        location="Kumbhalgarh", checkin=date(2026, 12, 20), checkout=date(2026, 12, 23)
+    )
+    result = asyncio.run(provider_.search(q))
+    assert result.error is None
+    assert [o.name for o in result.offers] == ["Novotel Goa Candolim"]
+    assert any("sitemap.xml" in url for url in http.urls)
+    assert any("Kumbhalgarh-Hotels" in url for url in http.urls)
+    assert not any("duckduckgo" in url for url in http.urls)
+
+
+def test_a_page_for_another_destination_is_rejected():
+    page = "<title>Hotels in Pune | KAYAK</title>"
+    assert GeminiSearchProvider._page_mentions(page, "Goa") is False
+    assert GeminiSearchProvider._page_mentions("<title>Goa Hotels | KAYAK</title>", "Goa")
 
 
 def test_kayak_schema_org_hotels_are_mapped(settings: Settings):
