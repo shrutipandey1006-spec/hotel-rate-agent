@@ -45,7 +45,10 @@ def health() -> dict:
         "mode": settings.hotel_agent_mode,
         "llm_ready": settings.llm_ready,
         "model": settings.gemini_model,
-        "live_enabled": settings.goibibo_live,
+        "live_provider": settings.live_provider,
+        "live_ready": (
+            settings.llm_ready if settings.live_provider == "gemini" else settings.goibibo_live
+        ),
         "demo_cities": available_cities(),
     }
 

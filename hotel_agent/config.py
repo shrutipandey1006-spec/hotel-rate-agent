@@ -46,6 +46,8 @@ class Settings(BaseSettings):
     gemini_fallback_models: str = "gemini-3.5-flash,gemini-3.5-flash-lite"
 
     hotel_agent_mode: Literal["mock", "live"] = "mock"
+    live_provider: Literal["gemini", "goibibo"] = "gemini"
+    live_search_grounding: bool = True
     goibibo_live: bool = False
 
     browser_headless: bool = True

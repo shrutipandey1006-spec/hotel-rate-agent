@@ -1,0 +1,528 @@
+"""Gemini live search provider: real hotels, prices and links.
+
+Two backends, preferred first:
+
+  1. **Gemini + Google Search grounding.** Gemini runs the search itself and
+     returns a structured shortlist with the pages it read.
+  2. **Live metasearch fallback.** If the Gemini key has no search-tool quota
+     (Google bills for grounding; a free key gets `429 RESOURCE_EXHAUSTED`),
+     we fetch a live metasearch page server-side and read its schema.org Hotel
+     data. No browser, no Goibibo, no API key.
+
+Gemini remains in the loop either way: it writes the comparison in the narrate
+phase. Normalise -> cluster -> rank stay deterministic Python, so price sanity,
+dedupe and ranking behave exactly as in the demo path.
+
+Honesty rules:
+  - No invented data: every offer needs a real http(s) URL and a sane price.
+  - Quota / network / parse failures become ProviderResult.error, never
+    exceptions, so the pipeline keeps its "partial failure is normal" contract.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import re
+import time
+from collections.abc import Callable
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Any
+from urllib.parse import unquote
+
+import httpx
+
+from hotel_agent.config import CACHE_DIR, Settings
+from hotel_agent.models import HotelOffer, ProviderResult, SearchQuery
+from hotel_agent.providers.base import ProviderError
+
+MIN_PER_NIGHT = Decimal(500)
+MAX_PER_NIGHT = Decimal(200_000)
+
+_JSON_RE = re.compile(r"\{.*\}", re.S)
+_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I)
+_LDJSON_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
+_KAYAK_URL_RE = re.compile(r"https?://www\.kayak\.co\.in/[^\"'&]*?Hotels\.\d+\.dr\.html")
+_DDG_REDIRECT_RE = re.compile(r"uddg=([^&\"]+)")
+_SITES = {
+    "goibibo": "goibibo",
+    "go ibibo": "goibibo",
+    "make my trip": "makemytrip",
+    "makemytrip": "makemytrip",
+    "mmt": "makemytrip",
+    "agoda": "agoda",
+    "booking": "booking",
+    "booking.com": "booking",
+    "hotels.com": "hotels",
+    "expedia": "expedia",
+    "yatra": "yatra",
+    "cleartrip": "cleartrip",
+    "ixigo": "ixigo",
+    "oyo": "oyo",
+    "trip.com": "trip",
+    "kayak": "kayak",
+}
+_TYPES = {"hotel", "homestay", "resort", "villa", "apartment"}
+_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+)
+
+SYSTEM = """\
+You are a hotel price researcher with Google Search.
+Find real, currently bookable hotels and homestays and report their current prices
+from the booking sites that list them (Goibibo, MakeMyTrip, Agoda, Booking.com,
+Hotels.com, Expedia, Yatra, Cleartrip, Ixigo).
+
+Return ONE JSON object and nothing else -- no markdown, no commentary:
+{"hotels":[
+  {"name":"Casa Anjuna","area":"Anjuna","stars":3.0,"guest_rating":4.4,
+   "review_count":268,"property_type":"homestay","meal_plan":"Breakfast included",
+   "free_cancellation":true,
+   "offers":[{"site":"goibibo","price_per_night_inr":2688,"url":"https://..."}]}
+]}
+
+Rules:
+- 8 to 15 distinct properties for the requested city and dates.
+- price_per_night_inr is an integer: the tax-inclusive price for one room for the
+  whole stay divided by the number of nights. No currency symbols, no ranges.
+- url must be the exact listing page you saw that price on. Never invent a URL.
+- Add one offer per booking site you actually saw for that property.
+- Never invent a property, a price, a rating or a URL. Omit what you did not see.
+- If nothing useful is found, return {"hotels":[]}.
+"""
+
+
+class GeminiSearchProvider:
+    """HotelProvider backed by Gemini web search, with a live metasearch fallback."""
+
+    name = "gemini"
+
+    # Once Google says "no search-tool quota", retrying on every query wastes a
+    # round trip. Skip the grounded tier for a while instead.
+    _grounding_off_until = 0.0
+
+    def __init__(
+        self,
+        settings: Settings,
+        client_factory: Callable[[], Any] | None = None,
+        http_factory: Callable[..., httpx.AsyncClient] | None = None,
+    ) -> None:
+        self.settings = settings
+        self._client_factory = client_factory
+        self._http_factory = http_factory or httpx.AsyncClient
+
+    # ------------------------------------------------------------------ public
+    async def search(self, query: SearchQuery) -> ProviderResult:
+        started = time.perf_counter()
+        if not self.settings.llm_ready:
+            return self._result(
+                started, error="no GEMINI_API_KEY configured (live search needs a Gemini key)"
+            )
+
+        cache = self._cache()
+        key = f"gemini|{self.settings.gemini_model}|{query.model_dump_json()}"
+        raw = cache.get(key) if cache else None
+
+        try:
+            if raw is None:
+                raw = await self._fetch(query)
+                if cache:
+                    cache.set(key, raw, expire=self.settings.cache_ttl_min * 60)
+            offers = self._offers(raw, query)
+        except ProviderError as exc:
+            return self._result(started, error=str(exc))
+        except Exception as exc:  # noqa: BLE001 - a provider must never crash the run
+            return self._result(started, error=f"error: {type(exc).__name__}: {exc}")
+
+        if not offers:
+            return self._result(
+                started,
+                error="no-offers: live search returned no usable prices",
+                raw_count=len(raw.get("hotels", [])),
+            )
+        return self._result(started, offers=offers, raw_count=len(raw.get("hotels", [])))
+
+    # -------------------------------------------------------------- retrieval
+    async def _fetch(self, query: SearchQuery) -> dict:
+        errors: list[str] = []
+
+        if self.settings.live_search_grounding and time.monotonic() >= type(self)._grounding_off_until:
+            try:
+                records, sources = await self._grounded(query)
+                return {"hotels": records, "sources": sources, "via": "gemini-search"}
+            except ProviderError as exc:
+                message = str(exc)
+                errors.append(message)
+                if message.startswith(("quota:", "auth:")):
+                    type(self)._grounding_off_until = time.monotonic() + 600
+
+        try:
+            records = await self._metasearch(query)
+            if records:
+                return {"hotels": records, "sources": [], "via": "live-metasearch"}
+            errors.append("no-offers: live metasearch returned no hotels")
+        except Exception as exc:  # noqa: BLE001 - report, never crash
+            errors.append(f"live: {type(exc).__name__}: {str(exc)[:120]}")
+
+        raise ProviderError(" | ".join(errors) or "no-offers: live search unavailable")
+
+    # ------------------------------------------------------- tier 1: Gemini
+    async def _grounded(self, query: SearchQuery) -> tuple[list[dict], list[str]]:
+        try:
+            from google.genai import types
+        except ImportError as exc:  # pragma: no cover - depends on install
+            raise ProviderError("google-genai is not installed: pip install google-genai") from exc
+
+        client = self._client()
+        config = types.GenerateContentConfig(
+            tools=[types.Tool(google_search=types.GoogleSearch())],
+            temperature=0.2,
+            system_instruction=SYSTEM,
+        )
+        prompt = self._prompt(query)
+
+        last_error: Exception | None = None
+        parse_failed = False
+        for model in self.settings.model_candidates:
+            try:
+                response = await asyncio.wait_for(
+                    client.aio.models.generate_content(
+                        model=model, contents=prompt, config=config
+                    ),
+                    timeout=55,
+                )
+            except Exception as exc:  # noqa: BLE001 - try the next model
+                last_error = exc
+                continue
+            records = self._parse(getattr(response, "text", None) or "")
+            if records:
+                return records, self._sources(response)
+            parse_failed = True
+
+        if parse_failed:
+            raise ProviderError("no-offers: Gemini returned no usable hotel JSON")
+        raise ProviderError(self._classify(last_error))
+
+    def _client(self) -> Any:
+        if self._client_factory is not None:
+            return self._client_factory()
+        from google import genai
+
+        return genai.Client(api_key=self.settings.gemini_api_key)
+
+    def _prompt(self, query: SearchQuery) -> str:
+        guests = f"{query.adults} adults"
+        if query.children:
+            guests += f" and {query.children} children"
+        parts = [
+            f"City: {query.location}, India.",
+            f"Check-in: {query.checkin.isoformat()}, check-out: {query.checkout.isoformat()} "
+            f"({query.nights} nights), {guests}, {query.rooms} room(s).",
+            f"Today is {date.today().isoformat()}.",
+            "Search now for hotels matching this stay and return the JSON object.",
+        ]
+        if query.max_price_per_night:
+            parts.append(f"Budget: under Rs {int(query.max_price_per_night)} per night.")
+        if query.min_rating:
+            parts.append(f"Guest rating at least {query.min_rating}/5.")
+        if query.property_types:
+            parts.append(f"Property types wanted: {', '.join(query.property_types)}.")
+        return "\n".join(parts)
+
+    # --------------------------------------------- tier 2: live metasearch
+    async def _metasearch(self, query: SearchQuery) -> list[dict]:
+        async with self._http_factory(
+            headers={"User-Agent": _UA, "Accept-Language": "en-IN,en;q=0.9"},
+            timeout=40,
+            follow_redirects=True,
+        ) as client:
+            city_url = await self._kayak_city_url(client, query.location)
+            response = await client.get(
+                city_url,
+                params={
+                    "checkin": query.checkin.isoformat(),
+                    "checkout": query.checkout.isoformat(),
+                    "guests": query.adults + query.children,
+                    "rooms": query.rooms,
+                    "currency": "INR",
+                },
+            )
+        records = self._kayak_records(response.text)
+        if not records:
+            raise ProviderError(
+                f"live-metasearch: no hotel data on the page (HTTP {response.status_code})"
+            )
+        return records
+
+    async def _kayak_city_url(self, client: httpx.AsyncClient, location: str) -> str:
+        cache = self._cache()
+        key = f"kayak-city|{location.lower()}"
+        cached = cache.get(key) if cache else None
+        if isinstance(cached, str) and cached:
+            return cached
+
+        lookup = await client.get(
+            "https://html.duckduckgo.com/html/",
+            params={"q": f"site:kayak.co.in {location} hotels", "kl": "in-en"},
+        )
+        html = lookup.text
+        candidates: list[str] = []
+        for match in _DDG_REDIRECT_RE.finditer(html):
+            target = unquote(match.group(1))
+            candidates += _KAYAK_URL_RE.findall(target)
+        candidates += _KAYAK_URL_RE.findall(html)
+
+        chosen = next((url for url in candidates if url.startswith("https://")), None)
+        if not chosen:
+            raise ProviderError(
+                f"live-metasearch: could not resolve a city page for {location!r}"
+            )
+        if cache:
+            cache.set(key, chosen, expire=7 * 24 * 3600)
+        return chosen
+
+    @staticmethod
+    def _kayak_records(html: str) -> list[dict]:
+        """schema.org Hotel blocks -> records in the Gemini JSON shape."""
+        records: list[dict] = []
+        for block in _LDJSON_RE.findall(html):
+            try:
+                data = json.loads(block)
+            except json.JSONDecodeError:
+                continue
+            for item in data if isinstance(data, list) else [data]:
+                if not isinstance(item, dict) or item.get("@type") != "Hotel":
+                    continue
+                record = _kayak_hotel(item)
+                if record is not None:
+                    records.append(record)
+        return records
+
+    # ----------------------------------------------------------- Gemini reply
+    def _parse(self, text: str) -> list[dict]:
+        if not text:
+            return []
+        cleaned = _FENCE_RE.sub("", text.strip())
+        candidates = [cleaned]
+        match = _JSON_RE.search(cleaned)
+        if match:
+            candidates.append(match.group(0))
+        for blob in candidates:
+            try:
+                payload = json.loads(blob)
+            except json.JSONDecodeError:
+                continue
+            hotels = payload.get("hotels") if isinstance(payload, dict) else payload
+            if isinstance(hotels, list):
+                return [h for h in hotels if isinstance(h, dict)]
+        return []
+
+    def _sources(self, response: Any) -> list[str]:
+        uris: list[str] = []
+        try:
+            chunks = response.candidates[0].grounding_metadata.grounding_chunks or []
+        except Exception:  # noqa: BLE001 - grounding metadata is optional
+            return uris
+        for chunk in chunks:
+            uri = getattr(getattr(chunk, "web", None), "uri", None)
+            if isinstance(uri, str) and uri.startswith("http") and uri not in uris:
+                uris.append(uri)
+        return uris
+
+    # ---------------------------------------------------------------- mapping
+    def _offers(self, raw: dict, query: SearchQuery) -> list[HotelOffer]:
+        offers: list[HotelOffer] = []
+        sources = raw.get("sources") or []
+        for hotel in raw.get("hotels", []):
+            if not isinstance(hotel, dict):
+                continue
+            name = self._text(hotel.get("name"))
+            if not name:
+                continue
+            for site_offer in self._site_offers(hotel):
+                offer = self._to_offer(hotel, site_offer, query, sources)
+                if offer is not None:
+                    offers.append(offer)
+        return offers
+
+    @staticmethod
+    def _site_offers(hotel: dict) -> list[dict]:
+        offers = hotel.get("offers")
+        if isinstance(offers, list):
+            return [o for o in offers if isinstance(o, dict)]
+        single = {
+            "site": hotel.get("site"),
+            "price_per_night_inr": hotel.get("price_per_night_inr"),
+            "url": hotel.get("url") or hotel.get("source_url"),
+        }
+        return [single] if single["price_per_night_inr"] or single["url"] else []
+
+    def _to_offer(
+        self, hotel: dict, site_offer: dict, query: SearchQuery, sources: list[str]
+    ) -> HotelOffer | None:
+        name = self._text(hotel.get("name"))
+        price = self._decimal(site_offer.get("price_per_night_inr"))
+        url = self._text(site_offer.get("url"))
+        if not name or price is None or not url:
+            return None
+        if not url.startswith(("http://", "https://")):
+            return None
+        if not (MIN_PER_NIGHT <= price <= MAX_PER_NIGHT):
+            return None
+
+        property_type = self._text(hotel.get("property_type")) or "hotel"
+        property_type = property_type.lower().strip()
+        if property_type not in _TYPES:
+            property_type = "hotel"
+        site = (self._text(site_offer.get("site")) or "web").lower()
+        site = _SITES.get(site, site.replace(".", "").replace(" ", "")[:24] or "web")
+        reviews = self._decimal(hotel.get("review_count"))
+
+        return HotelOffer(
+            provider=site,
+            name=name,
+            city=query.location.title(),
+            area=self._text(hotel.get("area")),
+            stars=self._float(hotel.get("stars")),
+            guest_rating=self._float(hotel.get("guest_rating")),
+            review_count=int(reviews) if reviews else None,
+            price_per_night=price,
+            price_total=(price * query.nights).quantize(Decimal("1")),
+            taxes=None,
+            room_type=self._text(hotel.get("room_type")),
+            meal_plan=self._text(hotel.get("meal_plan")),
+            free_cancellation=bool(hotel.get("free_cancellation", False)),
+            property_type=property_type,  # type: ignore[arg-type]
+            url=url,
+            image=self._text(hotel.get("image")),
+            raw={
+                "site": site,
+                "grounded": url in sources,
+                "source_count": len(sources),
+            },
+        )
+
+    # ----------------------------------------------------------------- helpers
+    def _cache(self):
+        try:
+            import diskcache
+
+            CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            return diskcache.Cache(str(CACHE_DIR / "providers"))
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _result(
+        self,
+        started: float,
+        offers: list[HotelOffer] | None = None,
+        error: str | None = None,
+        raw_count: int = 0,
+    ) -> ProviderResult:
+        return ProviderResult(
+            provider=self.name,
+            offers=offers or [],
+            error=error,
+            latency_ms=int((time.perf_counter() - started) * 1000),
+            raw_count=raw_count,
+        )
+
+    @staticmethod
+    def _classify(exc: Exception | None) -> str:
+        if exc is None:
+            return "error: no Gemini model responded"
+        text = str(exc)
+        name = type(exc).__name__
+        if "RESOURCE_EXHAUSTED" in text or "429" in text:
+            return "quota: Gemini free-tier limit reached - retry in a minute or raise the limit"
+        if "PERMISSION_DENIED" in text or "API key" in text or "403" in text:
+            return f"auth: Gemini rejected the key ({text[:120]})"
+        if "NOT_FOUND" in text or "404" in text:
+            return f"model: {text[:120]}"
+        if isinstance(exc, TimeoutError) or "Timeout" in name or "Connection" in name:
+            return f"network: Gemini did not respond ({name})"
+        return f"error: {name}: {text[:160]}"
+
+    @staticmethod
+    def _text(value: Any) -> str | None:
+        if value is None or isinstance(value, bool):
+            return None
+        text = str(value).strip()
+        return text or None
+
+    @staticmethod
+    def _decimal(value: Any) -> Decimal | None:
+        if isinstance(value, dict):
+            value = value.get("amount")
+        if isinstance(value, list):
+            value = value[0] if value else None
+        try:
+            if value is None or isinstance(value, bool):
+                return None
+            match = re.search(r"\d[\d,]*(?:\.\d+)?", str(value))
+            if not match:
+                return None
+            return Decimal(match.group(0).replace(",", "")).quantize(Decimal("1"))
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _float(value: Any) -> float | None:
+        try:
+            if value is None or isinstance(value, bool):
+                return None
+            return float(str(value).split()[0])
+        except (ValueError, TypeError):
+            return None
+
+
+def _kayak_hotel(item: dict) -> dict | None:
+    """Turn one schema.org Hotel object into our record shape."""
+    name = item.get("name")
+    if not isinstance(name, str) or not name.strip():
+        return None
+
+    price = GeminiSearchProvider._decimal(item.get("priceRange"))
+    if price is None:
+        offers = item.get("offers")
+        if isinstance(offers, list):
+            offers = offers[0] if offers else None
+        if isinstance(offers, dict):
+            price = GeminiSearchProvider._decimal(offers.get("price") or offers.get("lowPrice"))
+    if price is None:
+        return None
+
+    rating = item.get("aggregateRating") or {}
+    value = GeminiSearchProvider._float(rating.get("ratingValue"))
+    best = GeminiSearchProvider._float(rating.get("bestRating")) or 5.0
+    guest_rating = round(value * 5.0 / best, 1) if value and best else None
+    reviews = GeminiSearchProvider._decimal(rating.get("ratingCount"))
+
+    address = item.get("address") or {}
+    area = address.get("addressLocality") or address.get("addressRegion")
+
+    image = item.get("image")
+    if isinstance(image, list):
+        image = image[0] if image else None
+
+    text = f"{name} {item.get('description', '')}".lower()
+    property_type = next((t for t in ("resort", "homestay", "villa", "apartment") if t in text), "hotel")
+
+    url = item.get("url")
+    if not isinstance(url, str) or not url.startswith("http"):
+        return None
+
+    return {
+        "name": name.strip(),
+        "area": area if isinstance(area, str) else None,
+        "stars": GeminiSearchProvider._float(item.get("starRating")),
+        "guest_rating": guest_rating,
+        "review_count": int(reviews) if reviews else None,
+        "property_type": property_type,
+        "meal_plan": None,
+        "free_cancellation": False,
+        "image": image if isinstance(image, str) else None,
+        "offers": [{"site": "kayak", "price_per_night_inr": str(price), "url": url}],
+    }

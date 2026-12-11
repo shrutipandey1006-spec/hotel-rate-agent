@@ -19,3 +19,11 @@ def test_sidebar_offers_demo_cities():
     assert "Goa" in locations
     assert "Manali" in locations
     assert "Jaipur" in locations
+
+
+def test_sidebar_data_source_is_gemini_live_search():
+    app = AppTest.from_file(APP, default_timeout=60)
+    app.run()
+    sources = app.radio[0].options
+    assert "Demo data (mock)" in sources
+    assert "Live web search (Gemini)" in sources

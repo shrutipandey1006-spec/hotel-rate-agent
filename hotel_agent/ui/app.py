@@ -21,6 +21,8 @@ _SECRET_ENV_KEYS = (
     "GEMINI_MODEL",
     "GEMINI_FALLBACK_MODELS",
     "HOTEL_AGENT_MODE",
+    "LIVE_PROVIDER",
+    "LIVE_SEARCH_GROUNDING",
     "GOIBIBO_LIVE",
     "BROWSER_MIN_DELAY_MS",
     "TOP_N",
@@ -62,9 +64,11 @@ def _sidebar(settings) -> dict | None:
         sort = st.selectbox("Sort by", ["best", "cheapest", "rating"])
         mode = st.radio(
             "Data source",
-            ["Demo data (mock)", "Live Goibibo (Playwright)"],
+            ["Demo data (mock)", "Live web search (Gemini)"],
             help="Mock uses bundled fixtures: instant, deterministic, used by tests. "
-            "Live scrapes Goibibo with a browser: slower and can be rate-limited.",
+            "Live asks Gemini to search the web for current prices and booking links: "
+            "real data, slower, and limited by your Gemini quota. If the search tool's "
+            "quota is exhausted, it reads a live metasearch page instead.",
         )
 
         submitted = st.button(
@@ -228,7 +232,7 @@ def main() -> None:
 | Phase | What happens |
 |---|---|
 | 1. Intake | Plain-English request or the form becomes a validated search |
-| 2. Discover | All sites queried in parallel; a blocked site becomes a reported error |
+| 2. Discover | Sites searched in parallel; a blocked or quota-limited source becomes a reported error |
 | 3. Normalise | Every price becomes tax-inclusive per night, INR, outliers trimmed |
 | 4. Cluster | The same property across sites is recognised and priced against itself |
 | 5. Rank | Price 40%, rating 30%, reviews 10%, flexibility 10%, deal 5% + diversity guard |
@@ -258,12 +262,19 @@ Pick a destination in the sidebar and press **Compare prices**.
 
     run_settings = settings
     if form["mode"] == "live":
-        run_settings = settings.model_copy(
-            update={"hotel_agent_mode": "live", "goibibo_live": True}
-        )
+        if settings.live_provider == "gemini" and not settings.llm_ready:
+            st.error(
+                "Live search needs a Gemini API key. Add `GEMINI_API_KEY` to "
+                "`.streamlit/secrets.toml` (or your environment) and reload.",
+                icon="🔑",
+            )
+            return
+        run_settings = settings.model_copy(update={"hotel_agent_mode": "live"})
         st.warning(
-            "Live mode drives a real browser against Goibibo. First run installs Chromium "
-            "(`playwright install chromium`). Rate limits and captchas are reported, not bypassed.",
+            "Live mode asks Gemini (Google Search grounding) for current prices and "
+            "listing links across booking sites. If the search-tool quota is exhausted, "
+            "it reads a live metasearch page (KAYAK) instead. Data is real but as-reported: "
+            "always confirm the final amount on the booking page.",
             icon="⚠️",
         )
 
