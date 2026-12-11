@@ -22,6 +22,7 @@ Honesty rules:
 from __future__ import annotations
 
 import asyncio
+import html as html_lib
 import json
 import re
 import time
@@ -45,6 +46,14 @@ _FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.I)
 _LDJSON_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
 _KAYAK_URL_RE = re.compile(r"https?://www\.kayak\.co\.in/[^\"'&]*?Hotels\.\d+\.dr\.html")
 _DDG_REDIRECT_RE = re.compile(r"uddg=([^&\"]+)")
+_BOOKING_BLOCK = 'data-testid="hotel"'
+_BOOKING_LINK_RE = re.compile(r'<a[^>]+href="(https://www\.booking\.com/hotel/[^"]+)"', re.S)
+_BOOKING_H3_RE = re.compile(r"<h3[^>]*>(.*?)</h3>", re.S)
+_BOOKING_ADDR_RE = re.compile(r'data-testid="hotelAddress"[^>]*>(.*?)</div>', re.S)
+_BOOKING_PRICE_RE = re.compile(r'data-testid="hotelPrice"[^>]*>(.*?)</div>', re.S)
+_BOOKING_RATING_RE = re.compile(r"guest rating ([\d.]+)")
+_BOOKING_REVIEWS_RE = re.compile(r"([\d,]+)\s+reviews")
+_BOOKING_STARS_RE = re.compile(r'aria-label="([\d.]+) out of 5 stars"')
 _SITES = {
     "goibibo": "goibibo",
     "go ibibo": "goibibo",
@@ -161,8 +170,16 @@ class GeminiSearchProvider:
         try:
             records = await self._metasearch(query)
             if records:
-                return {"hotels": records, "sources": [], "via": "live-metasearch"}
+                return {"hotels": records, "sources": [], "via": "live-kayak"}
             errors.append("no-offers: live metasearch returned no hotels")
+        except Exception as exc:  # noqa: BLE001 - report, never crash
+            errors.append(f"live: {type(exc).__name__}: {str(exc)[:120]}")
+
+        try:
+            records = await self._booking(query)
+            if records:
+                return {"hotels": records, "sources": [], "via": "live-booking"}
+            errors.append("no-offers: Booking city page returned no hotels")
         except Exception as exc:  # noqa: BLE001 - report, never crash
             errors.append(f"live: {type(exc).__name__}: {str(exc)[:120]}")
 
@@ -300,6 +317,50 @@ class GeminiSearchProvider:
                     records.append(record)
         return records
 
+    # ------------------------------------------------ tier 3: Booking city page
+    async def _booking(self, query: SearchQuery) -> list[dict]:
+        slug = self._slug(query.location)
+        if not slug:
+            raise ProviderError("live-booking: empty city name")
+        url = f"https://www.booking.com/city/in/{slug}.html"
+        params = {
+            "checkin": query.checkin.isoformat(),
+            "checkout": query.checkout.isoformat(),
+            "group_adults": query.adults,
+            "group_children": query.children,
+            "no_rooms": query.rooms,
+            "selected_currency": "INR",
+            "lang": "en-gb",
+        }
+        async with self._http_factory(
+            headers={"User-Agent": _UA, "Accept-Language": "en-IN,en;q=0.9"},
+            timeout=40,
+            follow_redirects=True,
+        ) as client:
+            response = await client.get(url, params=params)
+        records = self._booking_records(response.text)
+        if not records:
+            raise ProviderError(
+                f"live-booking: no hotel data on the page (HTTP {response.status_code})"
+            )
+        return records
+
+    @staticmethod
+    def _booking_records(html: str) -> list[dict]:
+        """Booking city-page cards -> records in the Gemini JSON shape."""
+        starts = [match.start() for match in re.finditer(_BOOKING_BLOCK, html)]
+        records: list[dict] = []
+        for index, start in enumerate(starts):
+            end = starts[index + 1] if index + 1 < len(starts) else len(html)
+            record = _booking_hotel(html[start:end])
+            if record is not None:
+                records.append(record)
+        return records
+
+    @staticmethod
+    def _slug(location: str) -> str:
+        return re.sub(r"[^a-z0-9]+", "-", location.lower()).strip("-")
+
     # ----------------------------------------------------------- Gemini reply
     def _parse(self, text: str) -> list[dict]:
         if not text:
@@ -335,6 +396,7 @@ class GeminiSearchProvider:
     def _offers(self, raw: dict, query: SearchQuery) -> list[HotelOffer]:
         offers: list[HotelOffer] = []
         sources = raw.get("sources") or []
+        via = raw.get("via")
         for hotel in raw.get("hotels", []):
             if not isinstance(hotel, dict):
                 continue
@@ -342,7 +404,7 @@ class GeminiSearchProvider:
             if not name:
                 continue
             for site_offer in self._site_offers(hotel):
-                offer = self._to_offer(hotel, site_offer, query, sources)
+                offer = self._to_offer(hotel, site_offer, query, sources, via)
                 if offer is not None:
                     offers.append(offer)
         return offers
@@ -360,7 +422,12 @@ class GeminiSearchProvider:
         return [single] if single["price_per_night_inr"] or single["url"] else []
 
     def _to_offer(
-        self, hotel: dict, site_offer: dict, query: SearchQuery, sources: list[str]
+        self,
+        hotel: dict,
+        site_offer: dict,
+        query: SearchQuery,
+        sources: list[str],
+        via: str | None = None,
     ) -> HotelOffer | None:
         name = self._text(hotel.get("name"))
         price = self._decimal(site_offer.get("price_per_night_inr"))
@@ -401,6 +468,7 @@ class GeminiSearchProvider:
                 "site": site,
                 "grounded": url in sources,
                 "source_count": len(sources),
+                "via": via,
             },
         )
 
@@ -525,4 +593,51 @@ def _kayak_hotel(item: dict) -> dict | None:
         "free_cancellation": False,
         "image": image if isinstance(image, str) else None,
         "offers": [{"site": "kayak", "price_per_night_inr": str(price), "url": url}],
+    }
+
+
+def _clean_html(value: str) -> str:
+    text = re.sub(r"<[^>]+>", " ", value)
+    return re.sub(r"\s+", " ", html_lib.unescape(text)).strip()
+
+
+def _booking_hotel(block: str) -> dict | None:
+    """Turn one Booking.com city-page card into our record shape."""
+    price_match = _BOOKING_PRICE_RE.search(block)
+    name_match = _BOOKING_H3_RE.search(block)
+    link_match = _BOOKING_LINK_RE.search(block)
+    if price_match is None or name_match is None or link_match is None:
+        return None
+
+    name = _clean_html(name_match.group(1))
+    price = GeminiSearchProvider._decimal(_clean_html(price_match.group(1)))
+    url = html_lib.unescape(link_match.group(1))
+    if not name or price is None or not url.startswith("http"):
+        return None
+
+    address = _BOOKING_ADDR_RE.search(block)
+    area = _clean_html(address.group(1)) if address is not None else None
+    if area:
+        area = re.sub(r"^Hotel in(?: the)?\s+", "", area).strip() or None
+
+    rating = _BOOKING_RATING_RE.search(block)
+    guest_rating = round(float(rating.group(1)) / 2, 1) if rating is not None else None
+    reviews = _BOOKING_REVIEWS_RE.search(block)
+    stars = _BOOKING_STARS_RE.search(block)
+
+    text = f"{name} {area or ''}".lower()
+    property_type = next(
+        (t for t in ("resort", "homestay", "villa", "apartment") if t in text), "hotel"
+    )
+
+    return {
+        "name": name,
+        "area": area,
+        "stars": float(stars.group(1)) if stars is not None else None,
+        "guest_rating": guest_rating,
+        "review_count": int(reviews.group(1).replace(",", "")) if reviews else None,
+        "property_type": property_type,
+        "meal_plan": None,
+        "free_cancellation": False,
+        "offers": [{"site": "booking", "price_per_night_inr": str(price), "url": url}],
     }

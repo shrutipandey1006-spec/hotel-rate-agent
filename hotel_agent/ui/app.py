@@ -68,7 +68,7 @@ def _sidebar(settings) -> dict | None:
             help="Mock uses bundled fixtures: instant, deterministic, used by tests. "
             "Live asks Gemini to search the web for current prices and booking links: "
             "real data, slower, and limited by your Gemini quota. If the search tool's "
-            "quota is exhausted, it reads a live metasearch page instead.",
+            "quota is exhausted, it reads live KAYAK/Booking city pages instead.",
         )
 
         submitted = st.button(
@@ -273,8 +273,8 @@ Pick a destination in the sidebar and press **Compare prices**.
         st.warning(
             "Live mode asks Gemini (Google Search grounding) for current prices and "
             "listing links across booking sites. If the search-tool quota is exhausted, "
-            "it reads a live metasearch page (KAYAK) instead. Data is real but as-reported: "
-            "always confirm the final amount on the booking page.",
+            "it reads live KAYAK/Booking city pages instead (their 'from' rates). Data is "
+            "real but as-reported: always confirm the final amount on the booking page.",
             icon="⚠️",
         )
 

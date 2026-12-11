@@ -69,6 +69,24 @@ DDG_HTML = (
     '&amp;rut=abc">Goa hotels</a>'
 )
 
+BOOKING_HTML = """
+<div data-testid="hotel">
+  <a href="https://www.booking.com/hotel/in/novotel-goa-panjim.en-gb.html?aid=1&amp;label=x">
+    <h3 class="title">Novotel Goa Panjim</h3>
+    <div data-testid="hotelAddress"><span>Hotel in Panaji</span></div>
+  </a>
+  <div aria-label="5 out of 5 stars"></div>
+  <div>Scored out of 10, guest rating 8.3</div>
+  <div>237 reviews</div>
+  <div data-testid="hotelPrice" class="price">From <span>₹ 19,999</span> per night</div>
+</div>
+<div data-testid="hotel">
+  <a href="https://www.booking.com/hotel/in/no-price.en-gb.html?aid=1">
+    <h3 class="title">No Price Inn</h3>
+  </a>
+</div>
+"""
+
 
 class FakeModels:
     def __init__(self, response=None, error: Exception | None = None) -> None:
@@ -127,6 +145,25 @@ class MetaSearchHttp:
         if "duckduckgo" in str(url):
             return FakeResponse(DDG_HTML)
         return FakeResponse(KAYAK_HTML)
+
+
+class BookingHttp:
+    """Fails the Kayak lookup, then serves a Booking city page."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        self.urls: list[str] = []
+
+    async def __aenter__(self) -> BookingHttp:
+        return self
+
+    async def __aexit__(self, *exc) -> bool:
+        return False
+
+    async def get(self, url, **kwargs):
+        self.urls.append(str(url))
+        if "duckduckgo" in str(url):
+            return FakeResponse("")
+        return FakeResponse(BOOKING_HTML)
 
 
 @pytest.fixture(autouse=True)
@@ -297,6 +334,34 @@ def test_kayak_schema_org_hotels_are_mapped(settings: Settings):
     assert record["offers"][0]["price_per_night_inr"] == "9733"
     assert record["guest_rating"] == 4.0
     assert record["review_count"] == 1674
+
+
+def test_booking_city_page_is_the_second_live_fallback(settings: Settings):
+    models = FakeModels(error=Exception("429 RESOURCE_EXHAUSTED: quota exceeded"))
+    live = settings.model_copy(update={"gemini_api_key": "test-key", "hotel_agent_mode": "live"})
+    provider_ = GeminiSearchProvider(
+        live, client_factory=lambda: FakeClient(models), http_factory=BookingHttp
+    )
+    result = asyncio.run(provider_.search(query()))
+    assert result.error is None
+    assert len(result.offers) == 1
+    offer = result.offers[0]
+    assert offer.provider == "booking"
+    assert offer.name == "Novotel Goa Panjim"
+    assert offer.area == "Panaji"
+    assert int(offer.price_per_night) == 19999
+    assert offer.guest_rating == 4.2
+    assert offer.stars == 5
+    assert offer.raw["via"] == "live-booking"
+    assert offer.url.startswith("https://www.booking.com/hotel/in/")
+    assert "&amp;" not in offer.url
+
+
+def test_booking_cards_require_name_price_and_link():
+    records = GeminiSearchProvider._booking_records(BOOKING_HTML)
+    assert [record["name"] for record in records] == ["Novotel Goa Panjim"]
+    assert records[0]["offers"][0]["site"] == "booking"
+    assert records[0]["review_count"] == 237
 
 
 def test_registry_defaults_live_to_gemini(settings: Settings):

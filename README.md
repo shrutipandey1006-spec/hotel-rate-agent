@@ -13,7 +13,8 @@ Repo: <https://github.com/shrutipandey1006-spec/hotel-rate-agent>
 - **Demo path is deterministic** (bundled fixtures, no browser, no API keys) — this is what CI runs.
 - **Live path asks Gemini to search the web** for current prices and listing links (Google Search
   grounding). No browser and no Goibibo scrape. If the key has no grounding quota, the provider
-  reads a live metasearch page (KAYAK) server-side instead — still real data, still no browser.
+  reads live metasearch/SEO pages (KAYAK, then Booking.com) server-side instead — still real data,
+  still no browser.
 - **Gemini writes the summary** when a key is configured, and a deterministic template takes over otherwise. Every rupee amount it writes is checked against the ranked data.
 - The old **Goibibo/Playwright scraper is still available** with `LIVE_PROVIDER=goibibo`.
 
@@ -104,10 +105,13 @@ How it behaves:
 
 **Free-tier quota:** Google bills for Search grounding, so a free key can return
 `429 RESOURCE_EXHAUSTED` for the search tool even though plain chat still works.
-The provider then disables grounding for 10 minutes and falls back to a **live
-metasearch fetch** (KAYAK's public city page, read server-side with `httpx`,
-schema.org JSON-LD only). That fallback is real current data too. Set
-`LIVE_SEARCH_GROUNDING=0` to use the fallback directly.
+The provider then disables grounding for 10 minutes and falls back to **live
+pages read server-side** — KAYAK's city page (schema.org JSON-LD) first, then
+Booking.com's city page (hotel cards). No browser, no API key, still real
+current data, and the fallback is recorded in `raw.via`. Set
+`LIVE_SEARCH_GROUNDING=0` to use the fallback directly. Fallback prices are the
+sites' "from" rates, so treat them as a strong indication, not a quote for the
+exact dates.
 
 ### Optional: Goibibo scraper
 
@@ -231,7 +235,8 @@ scripts/record_fixture.py
 
 - Live prices are best-effort: models, search results and OTAs change often and rate-limit. Failures are reported, never hidden.
 - Gemini's Search grounding is a billed feature; free-tier keys often get `429` for it while normal
-  chat still works. The provider degrades to the live metasearch fallback and says so in `raw.via`.
+  chat still works. The provider degrades to live KAYAK/Booking city pages and records the path in
+  `raw.via`. Those pages show "from" prices, which may not match the exact stay dates.
 - Some networks (corporate firewalls, some ISPs) cannot reach the OTA hosts at all. The Goibibo
   provider then returns `network: …`, the live test skips, and the demo path keeps working. Run
   `python scripts/probe_goibibo.py` to check reachability before blaming the parser.
